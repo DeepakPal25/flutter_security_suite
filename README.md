@@ -56,7 +56,7 @@ A Flutter plugin for mobile app security — root/jailbreak, emulator, tamper an
 
 ```yaml
 dependencies:
-  flutter_security_suite: ^1.5.0
+  flutter_security_suite: ^1.6.0
 ```
 
 ### Platform Setup

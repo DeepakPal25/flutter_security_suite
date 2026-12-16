@@ -9,7 +9,7 @@ buildscript {
 
     dependencies {
         classpath("com.android.tools.build:gradle:8.1.0")
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.0")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.0")
     }
 }
 
@@ -21,7 +21,10 @@ allprojects {
 }
 
 apply plugin: "com.android.library"
-apply plugin: "kotlin-android"
+
+// No `apply plugin: "kotlin-android"`: AGP 9+ compiles Kotlin itself
+// (built-in Kotlin), and with android.builtInKotlin=false or AGP 8, Flutter
+// 3.44+ applies the Kotlin Gradle Plugin to plugins on its own.
 
 android {
     namespace = "com.securebankkit.flutter_security_suite"
@@ -32,10 +35,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    kotlinOptions {
-        jvmTarget = "1.8"
-    }
-
     sourceSets {
         main.java.srcDirs += "src/main/kotlin"
     }
@@ -44,6 +43,12 @@ android {
         minSdk = 23
         targetSdk = 34
         consumerProguardFiles "consumer-rules.pro"
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
     }
 }
 

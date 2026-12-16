@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.6.0 - 2026-12-16
+
+### Changed
+- **Android plugin migrated to AGP built-in Kotlin**: the plugin no longer applies the Kotlin Gradle Plugin itself, so apps on AGP 9+ no longer see Flutter's "plugins that apply the Kotlin Gradle Plugin" warning. The JVM target is now set through `kotlin { compilerOptions }`. On AGP 8 (or with `android.builtInKotlin=false`), Flutter applies the Kotlin Gradle Plugin to the plugin automatically.
+- **Minimum Flutter version is now 3.44.0**, the first release that applies the Kotlin Gradle Plugin to plugins that don't declare it.
+- Example app migrated to AGP 9.1.1, Gradle 9.3.1 and built-in Kotlin.
+
 ## 1.5.0 - 2026-12-16
 
 ### Added
