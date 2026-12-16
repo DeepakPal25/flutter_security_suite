@@ -199,6 +199,16 @@ public class SecureBankKitPlugin: NSObject, FlutterPlugin {
                 }
             }
 
+        // ── Device Environment ──────────────────────
+        // iOS has no developer-mode / ADB setting readable by apps, mock
+        // locations need a jailbreak or a Mac-attached debugger, and apps
+        // cannot be installed on external storage, so all four report false.
+        case "device#isDeveloperModeEnabled",
+             "device#isUsbDebuggingEnabled",
+             "device#isMockLocationEnabled",
+             "device#isOnExternalStorage":
+            result(false)
+
         default:
             result(FlutterMethodNotImplemented)
         }

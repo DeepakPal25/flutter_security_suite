@@ -228,5 +228,34 @@ void main() {
       () async {
     messenger.setMockMethodCallHandler(MethodChannelSecurity.channel, null);
     expect(sut.isDebuggerAttached(), throwsA(isA<MissingPluginException>()));
+    },
+  );
+
+  group('device environment', () {
+    final cases = <String, Future<bool> Function(MethodChannelSecurity)>{
+      'device#isDeveloperModeEnabled': (s) => s.isDeveloperModeEnabled(),
+      'device#isUsbDebuggingEnabled': (s) => s.isUsbDebuggingEnabled(),
+      'device#isMockLocationEnabled': (s) => s.isMockLocationEnabled(),
+      'device#isOnExternalStorage': (s) => s.isOnExternalStorage(),
+    };
+
+    cases.forEach((method, invoke) {
+      test(method, () async {
+        replies[method] = true;
+        expect(await invoke(sut), isTrue);
+        expect(log.single.method, method);
+      });
+    });
+
+    test('null replies fall back to false', () async {
+      for (final invoke in cases.values) {
+        expect(await invoke(sut), isFalse);
+      }
+    });
+
+    test('propagates platform errors', () async {
+      replies['device#isMockLocationEnabled'] = PlatformException(code: 'ERR');
+      expect(sut.isMockLocationEnabled(), throwsA(isA<PlatformException>()));
+    });
   });
 }

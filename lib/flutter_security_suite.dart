@@ -20,6 +20,7 @@ export 'core/utils/logger.dart';
 // Domain entities
 export 'domain/entities/anti_tamper_status.dart';
 export 'domain/entities/biometric_availability.dart';
+export 'domain/entities/device_environment_status.dart';
 export 'domain/entities/obfuscation_status.dart';
 export 'domain/entities/pin_lockout_state.dart';
 export 'domain/entities/screen_capture_event.dart';

@@ -6,19 +6,25 @@ import 'package:flutter_security_suite/core/exceptions/security_exception.dart';
 import 'package:flutter_security_suite/core/result/security_result.dart';
 import 'package:flutter_security_suite/domain/entities/anti_tamper_status.dart';
 import 'package:flutter_security_suite/domain/entities/biometric_availability.dart';
+import 'package:flutter_security_suite/domain/entities/device_environment_status.dart';
 import 'package:flutter_security_suite/domain/entities/screen_capture_event.dart';
 import 'package:flutter_security_suite/domain/repositories/anti_tamper_repository.dart';
 import 'package:flutter_security_suite/domain/repositories/biometric_repository.dart';
+import 'package:flutter_security_suite/domain/repositories/device_environment_repository.dart';
 import 'package:flutter_security_suite/domain/repositories/pasteboard_repository.dart';
 import 'package:flutter_security_suite/domain/repositories/screen_capture_repository.dart';
 import 'package:flutter_security_suite/domain/usecases/biometric_auth_usecase.dart';
 import 'package:flutter_security_suite/domain/usecases/check_anti_tamper_usecase.dart';
+import 'package:flutter_security_suite/domain/usecases/check_device_environment_usecase.dart';
 import 'package:flutter_security_suite/domain/usecases/monitor_screen_capture_usecase.dart';
 import 'package:flutter_security_suite/domain/usecases/pasteboard_usecase.dart';
 
 class MockAntiTamperRepository extends Mock implements AntiTamperRepository {}
 
 class MockBiometricRepository extends Mock implements BiometricRepository {}
+
+class MockDeviceEnvironmentRepository extends Mock
+    implements DeviceEnvironmentRepository {}
 
 class MockPasteboardRepository extends Mock implements PasteboardRepository {}
 
@@ -228,6 +234,57 @@ void main() {
 
       when(() => repo.isCaptured()).thenAnswer((_) async => _failure);
       expect((await sut.isCaptured()).isFailure, isTrue);
+    });
+  });
+
+  group('CheckDeviceEnvironmentUseCase', () {
+    late MockDeviceEnvironmentRepository repo;
+    late CheckDeviceEnvironmentUseCase sut;
+
+    setUp(() {
+      repo = MockDeviceEnvironmentRepository();
+      sut = CheckDeviceEnvironmentUseCase(repo);
+    });
+
+    test('call() returns the combined status', () async {
+      const status = DeviceEnvironmentStatus(
+        isDeveloperModeEnabled: true,
+        isUsbDebuggingEnabled: true,
+        isMockLocationEnabled: false,
+        isOnExternalStorage: false,
+      );
+      when(() => repo.check()).thenAnswer((_) async => const Success(status));
+      expect((await sut()).dataOrNull, status);
+      verify(() => repo.check()).called(1);
+    });
+
+    test('delegates the individual checks', () async {
+      when(
+        () => repo.isDeveloperModeEnabled(),
+      ).thenAnswer((_) async => const Success(true));
+      when(
+        () => repo.isUsbDebuggingEnabled(),
+      ).thenAnswer((_) async => const Success(false));
+      when(
+        () => repo.isMockLocationEnabled(),
+      ).thenAnswer((_) async => const Success(true));
+      when(
+        () => repo.isOnExternalStorage(),
+      ).thenAnswer((_) async => const Success(false));
+
+      expect((await sut.isDeveloperModeEnabled()).dataOrNull, isTrue);
+      expect((await sut.isUsbDebuggingEnabled()).dataOrNull, isFalse);
+      expect((await sut.isMockLocationEnabled()).dataOrNull, isTrue);
+      expect((await sut.isOnExternalStorage()).dataOrNull, isFalse);
+      verifyNever(() => repo.check());
+    });
+
+    test('propagates failures unchanged', () async {
+      when(() => repo.check()).thenAnswer((_) async => _failure);
+      final result = await sut();
+      expect(result.isFailure, isTrue);
+      expect((result as Failure).error.message, 'boom');
+      verify(() => repo.check()).called(1);
     });
   });
 }

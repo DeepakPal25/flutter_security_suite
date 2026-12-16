@@ -7,6 +7,7 @@ import 'data/datasources/anti_tamper_datasource.dart';
 import 'data/datasources/app_integrity_datasource.dart';
 import 'data/datasources/biometric_datasource.dart';
 import 'data/datasources/certificate_pinning_datasource.dart';
+import 'data/datasources/device_environment_datasource.dart';
 import 'data/datasources/emulator_detection_datasource.dart';
 import 'data/datasources/pasteboard_datasource.dart';
 import 'data/datasources/root_detection_datasource.dart';
@@ -20,6 +21,7 @@ import 'data/repositories_impl/anti_tamper_repository_impl.dart';
 import 'data/repositories_impl/app_integrity_repository_impl.dart';
 import 'data/repositories_impl/biometric_repository_impl.dart';
 import 'data/repositories_impl/certificate_pinning_repository_impl.dart';
+import 'data/repositories_impl/device_environment_repository_impl.dart';
 import 'data/repositories_impl/emulator_detection_repository_impl.dart';
 import 'data/repositories_impl/pasteboard_repository_impl.dart';
 import 'data/repositories_impl/root_detection_repository_impl.dart';
@@ -31,6 +33,7 @@ import 'data/repositories_impl/secure_storage_repository_impl.dart';
 import 'data/repositories_impl/tamper_detection_repository_impl.dart';
 import 'domain/entities/anti_tamper_status.dart';
 import 'domain/entities/biometric_availability.dart';
+import 'domain/entities/device_environment_status.dart';
 import 'domain/entities/obfuscation_status.dart';
 import 'domain/entities/screen_capture_event.dart';
 import 'domain/entities/security_status.dart';
@@ -39,6 +42,7 @@ import 'domain/repositories/secure_storage_repository.dart';
 import 'domain/usecases/biometric_auth_usecase.dart';
 import 'domain/usecases/check_anti_tamper_usecase.dart';
 import 'domain/usecases/check_app_integrity_usecase.dart';
+import 'domain/usecases/check_device_environment_usecase.dart';
 import 'domain/usecases/check_emulator_usecase.dart';
 import 'domain/usecases/check_root_status_usecase.dart';
 import 'domain/usecases/check_runtime_protection_usecase.dart';
@@ -78,6 +82,7 @@ class SecureBankKit {
   final bool _enableScreenRecordingDetection;
   final bool _enableTamperDetection;
   final bool _enableRuntimeProtection;
+  final bool _enableDeviceEnvironmentCheck;
   final Map<String, List<String>> _certificatePins;
 
   final CheckRootStatusUseCase _checkRoot;
@@ -87,6 +92,7 @@ class SecureBankKit {
   final CheckScreenRecordingUseCase _checkScreenRecording;
   final CheckTamperUseCase _checkTamper;
   final CheckRuntimeProtectionUseCase _checkRuntimeProtection;
+  final CheckDeviceEnvironmentUseCase _checkDeviceEnvironment;
 
   late final ScreenshotProtection screenshotProtection;
   late final SecureStorage secureStorage;
@@ -110,6 +116,10 @@ class SecureBankKit {
   /// String/secret obfuscation and release-build hardening status.
   late final Obfuscation obfuscation;
 
+  /// Developer options, USB debugging, mock location and external-storage
+  /// installation checks (Android; always `false` on iOS).
+  late final DeviceEnvironment deviceEnvironment;
+
   /// Access / refresh token persistence on top of secure storage.
   final SecureTokenStorage tokenStorage;
 
@@ -127,6 +137,7 @@ class SecureBankKit {
     required bool enableScreenRecordingDetection,
     required bool enableTamperDetection,
     required bool enableRuntimeProtection,
+    required bool enableDeviceEnvironmentCheck,
     required Map<String, List<String>> certificatePins,
     required CheckRootStatusUseCase checkRoot,
     required ValidateCertificateUseCase validateCertificate,
@@ -135,6 +146,7 @@ class SecureBankKit {
     required CheckScreenRecordingUseCase checkScreenRecording,
     required CheckTamperUseCase checkTamper,
     required CheckRuntimeProtectionUseCase checkRuntimeProtection,
+    required CheckDeviceEnvironmentUseCase checkDeviceEnvironment,
     required ToggleScreenshotProtectionUseCase toggleScreenshot,
     required SecureStorageUseCase secureStorageUseCase,
     required CheckAntiTamperUseCase checkAntiTamper,
@@ -156,6 +168,7 @@ class SecureBankKit {
        _enableScreenRecordingDetection = enableScreenRecordingDetection,
        _enableTamperDetection = enableTamperDetection,
        _enableRuntimeProtection = enableRuntimeProtection,
+       _enableDeviceEnvironmentCheck = enableDeviceEnvironmentCheck,
        _certificatePins = certificatePins,
        _checkRoot = checkRoot,
        _validateCertificate = validateCertificate,
@@ -163,7 +176,8 @@ class SecureBankKit {
        _checkEmulator = checkEmulator,
        _checkScreenRecording = checkScreenRecording,
        _checkTamper = checkTamper,
-       _checkRuntimeProtection = checkRuntimeProtection {
+       _checkRuntimeProtection = checkRuntimeProtection,
+       _checkDeviceEnvironment = checkDeviceEnvironment {
     screenshotProtection = ScreenshotProtection._(toggleScreenshot);
     secureStorage = SecureStorage._(secureStorageUseCase);
     tamperDetection = TamperDetection._(checkTamper);
@@ -178,6 +192,7 @@ class SecureBankKit {
     );
     biometrics = Biometrics._(biometricAuth);
     obfuscation = Obfuscation._();
+    deviceEnvironment = DeviceEnvironment._(checkDeviceEnvironment);
   }
 
   /// Creates and returns a fully-wired [SecureBankKit] instance.
@@ -189,6 +204,12 @@ class SecureBankKit {
     bool enableScreenRecordingDetection = false,
     bool enableTamperDetection = true,
     bool enableRuntimeProtection = true,
+
+    /// Include developer options, USB debugging, mock location and
+    /// external-storage installation in [runSecurityCheck]. Off by default
+    /// because developer options are common on legitimate devices. The
+    /// checks remain available via [deviceEnvironment] either way.
+    bool enableDeviceEnvironmentCheck = false,
     bool enableLogging = false,
     Map<String, List<String>> certificatePins = const {},
 
@@ -228,6 +249,7 @@ class SecureBankKit {
     final screenCaptureDs  = ScreenCaptureDatasource(channel);
     final pasteboardDs     = PasteboardDatasource(channel);
     final biometricDs      = BiometricDatasource(channel);
+    final deviceEnvDs      = DeviceEnvironmentDatasource(channel);
 
     // Repositories
     final certRepo         = CertificatePinningRepositoryImpl(certDs);
@@ -243,6 +265,7 @@ class SecureBankKit {
     final captureRepo      = ScreenCaptureRepositoryImpl(screenCaptureDs);
     final pasteboardRepo   = PasteboardRepositoryImpl(pasteboardDs);
     final biometricRepo    = BiometricRepositoryImpl(biometricDs);
+    final deviceEnvRepo    = DeviceEnvironmentRepositoryImpl(deviceEnvDs);
 
     // Use cases
     final checkRoot        = CheckRootStatusUseCase(rootRepo);
@@ -258,6 +281,7 @@ class SecureBankKit {
     final monitorCapture   = MonitorScreenCaptureUseCase(captureRepo);
     final pasteboardUc     = PasteboardUseCase(pasteboardRepo);
     final biometricAuth    = BiometricAuthUseCase(biometricRepo);
+    final checkDeviceEnv   = CheckDeviceEnvironmentUseCase(deviceEnvRepo);
 
     // Managers
     final tokenStorage = SecureTokenStorage(
@@ -279,6 +303,7 @@ class SecureBankKit {
       enableScreenRecordingDetection: enableScreenRecordingDetection,
       enableTamperDetection: enableTamperDetection,
       enableRuntimeProtection: enableRuntimeProtection,
+      enableDeviceEnvironmentCheck: enableDeviceEnvironmentCheck,
       certificatePins: certificatePins,
       checkRoot: checkRoot,
       validateCertificate: validateCert,
@@ -287,6 +312,7 @@ class SecureBankKit {
       checkScreenRecording: checkRecording,
       checkTamper: checkTamper,
       checkRuntimeProtection: checkRuntime,
+      checkDeviceEnvironment: checkDeviceEnv,
       toggleScreenshot: toggleScreenshot,
       secureStorageUseCase: secureStorageUc,
       checkAntiTamper: checkAntiTamper,
@@ -412,6 +438,12 @@ class SecureBankKit {
       isRuntimeHooked = result.dataOrNull ?? false;
     }
 
+    DeviceEnvironmentStatus? deviceEnvironmentStatus;
+    if (_enableDeviceEnvironmentCheck) {
+      final result = await _checkDeviceEnvironment();
+      deviceEnvironmentStatus = result.dataOrNull;
+    }
+
     final status = SecurityStatus(
       isRooted: isRooted,
       isAppIntegrityValid: isAppIntegrityValid,
@@ -420,6 +452,7 @@ class SecureBankKit {
       isScreenBeingRecorded: isScreenBeingRecorded,
       isTampered: isTampered,
       isRuntimeHooked: isRuntimeHooked,
+      deviceEnvironment: deviceEnvironmentStatus,
     );
 
     SecurityLogger.info('Security check complete: $status');
@@ -630,4 +663,42 @@ class Obfuscation {
   /// How the running build was compiled (release/debug/profile and whether
   /// Dart symbols look obfuscated). See [ObfuscationStatus].
   ObfuscationStatus get buildStatus => _inspector.inspect();
+}
+
+/// Sub-accessor for device-configuration checks.
+///
+/// These flag how the device is set up rather than whether it is
+/// compromised, so prefer step-up authentication over blocking outright:
+/// ```dart
+/// final env = (await kit.deviceEnvironment.check()).dataOrNull;
+/// if (env?.isMockLocationEnabled ?? false) {
+///   // don't trust location-based fraud signals
+/// }
+/// ```
+/// On iOS every check returns `false`: none of these settings are visible
+/// to apps.
+class DeviceEnvironment {
+  final CheckDeviceEnvironmentUseCase _useCase;
+
+  DeviceEnvironment._(this._useCase);
+
+  /// Runs all four checks.
+  Future<SecurityResult<DeviceEnvironmentStatus>> check() => _useCase();
+
+  /// Android developer options are turned on.
+  Future<SecurityResult<bool>> isDeveloperModeEnabled() =>
+      _useCase.isDeveloperModeEnabled();
+
+  /// Android USB (ADB) debugging is turned on.
+  Future<SecurityResult<bool>> isUsbDebuggingEnabled() =>
+      _useCase.isUsbDebuggingEnabled();
+
+  /// A mock-location provider appears to be active. Works without location
+  /// permission; detection is a heuristic and can miss some spoofing setups.
+  Future<SecurityResult<bool>> isMockLocationEnabled() =>
+      _useCase.isMockLocationEnabled();
+
+  /// The app is installed on external / adoptable storage.
+  Future<SecurityResult<bool>> isOnExternalStorage() =>
+      _useCase.isOnExternalStorage();
 }

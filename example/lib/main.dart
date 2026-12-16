@@ -52,6 +52,7 @@ class _HomePageState extends State<HomePage> {
       enableScreenRecordingDetection: true,
       enableTamperDetection: true,
       enableRuntimeProtection: true,
+      enableDeviceEnvironmentCheck: true,
       enableLogging: true,
       // Pin ONLY backends you control. Unpinned hosts (Firebase, Google, …)
       // pass through normal TLS, so pinning here never breaks their traffic.
@@ -199,6 +200,23 @@ class _HomePageState extends State<HomePage> {
         '  debugger: ${s.isDebuggerAttached}, '
         'injected libs: ${s.hasInjectedLibraries}',
         isError: s.isCompromised,
+      ),
+      onFailure: (e) => _addLog('  Error: ${e.message}', isError: true),
+    );
+  }
+
+  // ── Device environment ─────────────────────────────────────────────────────
+
+  Future<void> _checkDeviceEnvironment() async {
+    _addLog('▶ Device environment check…');
+    final result = await _kit.deviceEnvironment.check();
+    result.fold(
+      onSuccess: (s) => _addLog(
+        '  dev mode: ${s.isDeveloperModeEnabled}, '
+        'USB debugging: ${s.isUsbDebuggingEnabled}, '
+        'mock location: ${s.isMockLocationEnabled}, '
+        'external storage: ${s.isOnExternalStorage}',
+        isError: s.isRisky,
       ),
       onFailure: (e) => _addLog('  Error: ${e.message}', isError: true),
     );
@@ -402,6 +420,11 @@ class _HomePageState extends State<HomePage> {
                       onPressed: _checkAntiTamper,
                       icon: const Icon(Icons.bug_report),
                       label: const Text('Anti-Tamper'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _checkDeviceEnvironment,
+                      icon: const Icon(Icons.developer_mode),
+                      label: const Text('Device Environment'),
                     ),
                     OutlinedButton.icon(
                       onPressed: _copySensitive,

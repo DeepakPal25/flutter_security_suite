@@ -101,6 +101,75 @@ void main() {
     });
   });
 
+  group('deviceEnvironment', () {
+    const cleanReplies = {
+      'root#isDeviceRooted': false,
+      'integrity#isValid': true,
+      'emulator#isEmulator': false,
+      'tamper#isTampered': false,
+      'runtime#isHooked': false,
+    };
+
+    test('is not part of runSecurityCheck by default', () async {
+      replies = {...cleanReplies, 'device#isUsbDebuggingEnabled': true};
+      final status = await SecureBankKit.initialize().runSecurityCheck();
+      expect(status.deviceEnvironment, isNull);
+      expect(status.isSecure, isTrue);
+      expect(log.where((c) => c.method.startsWith('device#')), isEmpty);
+    });
+
+    test('makes the device insecure when enabled and risky', () async {
+      replies = {...cleanReplies, 'device#isUsbDebuggingEnabled': true};
+      final status = await SecureBankKit.initialize(
+        enableDeviceEnvironmentCheck: true,
+      ).runSecurityCheck();
+      expect(status.deviceEnvironment?.isUsbDebuggingEnabled, isTrue);
+      expect(status.isSecure, isFalse);
+    });
+
+    test('keeps the device secure when enabled and clean', () async {
+      replies = {...cleanReplies};
+      final status = await SecureBankKit.initialize(
+        enableDeviceEnvironmentCheck: true,
+      ).runSecurityCheck();
+      expect(status.deviceEnvironment?.isRisky, isFalse);
+      expect(status.isSecure, isTrue);
+    });
+
+    test('fails open when the native check errors', () async {
+      replies = {
+        ...cleanReplies,
+        'device#isDeveloperModeEnabled': PlatformException(code: 'ERR'),
+      };
+      final status = await SecureBankKit.initialize(
+        enableDeviceEnvironmentCheck: true,
+      ).runSecurityCheck();
+      expect(status.deviceEnvironment, isNull);
+      expect(status.isSecure, isTrue);
+    });
+
+    test('exposes the individual checks', () async {
+      replies = {
+        'device#isDeveloperModeEnabled': true,
+        'device#isMockLocationEnabled': true,
+      };
+      final env = SecureBankKit.initialize().deviceEnvironment;
+      expect((await env.isDeveloperModeEnabled()).dataOrNull, isTrue);
+      expect((await env.isUsbDebuggingEnabled()).dataOrNull, isFalse);
+      expect((await env.isMockLocationEnabled()).dataOrNull, isTrue);
+      expect((await env.isOnExternalStorage()).dataOrNull, isFalse);
+      expect(
+        (await env.check()).dataOrNull,
+        const DeviceEnvironmentStatus(
+          isDeveloperModeEnabled: true,
+          isUsbDebuggingEnabled: false,
+          isMockLocationEnabled: true,
+          isOnExternalStorage: false,
+        ),
+      );
+    });
+  });
+
   group('antiTamper', () {
     test('check combines both native probes', () async {
       replies = {

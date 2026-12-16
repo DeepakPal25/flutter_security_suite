@@ -4,8 +4,11 @@
     <!-- Screenshot callbacks on API 34+ (normal permission, granted at install) -->
     <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
 
-    <!-- Required on API 30+ for PackageManager visibility of root-related apps -->
+    <!-- Required on API 30+ for PackageManager visibility of the packages
+         checked by RootDetectionHandler and DeviceEnvironmentHandler.
+         Keep in sync with the package lists in those handlers. -->
     <queries>
+        <!-- Root managers -->
         <package android:name="com.noshufou.android.su" />
         <package android:name="com.noshufou.android.su.elite" />
         <package android:name="eu.chainfire.supersu" />
@@ -13,6 +16,43 @@
         <package android:name="com.thirdparty.superuser" />
         <package android:name="com.yellowes.su" />
         <package android:name="com.topjohnwu.magisk" />
+        <package android:name="io.github.vvb2060.magisk" />
+        <package android:name="io.github.huskydg.magisk" />
+        <package android:name="me.weishu.kernelsu" />
+        <package android:name="me.bmax.apatch" />
+        <package android:name="com.kingroot.kinguser" />
+        <package android:name="com.kingo.root" />
+        <package android:name="com.smedialink.oneclickroot" />
+        <package android:name="com.zhiqupk.root.global" />
+        <package android:name="com.alephzain.framaroot" />
+        <!-- Root cloaking / hooking frameworks -->
+        <package android:name="com.devadvance.rootcloak" />
+        <package android:name="com.devadvance.rootcloakplus" />
+        <package android:name="de.robv.android.xposed.installer" />
+        <package android:name="org.lsposed.manager" />
+        <package android:name="com.saurik.substrate" />
+        <package android:name="com.zachspong.temprootremovejb" />
+        <package android:name="com.amphoras.hidemyroot" />
+        <package android:name="com.amphoras.hidemyrootadfree" />
+        <package android:name="com.formyhm.hiderootPremium" />
+        <package android:name="com.formyhm.hideroot" />
+        <package android:name="com.tsng.hidemyapplist" />
+        <package android:name="com.github.capntrips.kernelflasher" />
+        <!-- Fake-GPS / mock-location apps -->
+        <package android:name="com.lexa.fakegps" />
+        <package android:name="com.incorporateapps.fakegps.fre" />
+        <package android:name="com.blogspot.newapphorizons.fakegps" />
+        <package android:name="com.theappninjas.gpsjoystick" />
+        <package android:name="com.theappninjas.fakegpsjoystick" />
+        <package android:name="com.fakegps.mock" />
+        <package android:name="com.rosteam.gpsemulator" />
+        <package android:name="com.evezzon.fakegps" />
+        <package android:name="com.gsmartstudio.fakegps" />
+        <package android:name="com.hopefactory2021.fakegpslocation" />
+        <package android:name="com.just4funtools.fakegpslocationprofessional" />
+        <package android:name="ru.gavrikov.mocklocations" />
+        <package android:name="com.divi.fakeGPS" />
+        <package android:name="com.marlon.floating.fake.location" />
     </queries>
 
 </manifest>

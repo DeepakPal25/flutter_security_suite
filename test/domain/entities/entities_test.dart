@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_security_suite/domain/entities/anti_tamper_status.dart';
 import 'package:flutter_security_suite/domain/entities/biometric_availability.dart';
+import 'package:flutter_security_suite/domain/entities/device_environment_status.dart';
 import 'package:flutter_security_suite/domain/entities/screen_capture_event.dart';
+import 'package:flutter_security_suite/domain/entities/security_status.dart';
 
 void main() {
   group('AntiTamperStatus', () {
@@ -213,6 +215,116 @@ void main() {
           'ScreenCaptureEvent.captureChanged(isCaptured: true)');
       expect(const ScreenCaptureEvent.screenshot().toString(),
           'ScreenCaptureEvent.screenshot()');
+    });
+  });
+
+  group('DeviceEnvironmentStatus', () {
+    const clean = DeviceEnvironmentStatus(
+      isDeveloperModeEnabled: false,
+      isUsbDebuggingEnabled: false,
+      isMockLocationEnabled: false,
+      isOnExternalStorage: false,
+    );
+
+    test('is not risky when every check is clean', () {
+      expect(clean.isRisky, isFalse);
+    });
+
+    test('is risky when any single check trips', () {
+      const variants = [
+        DeviceEnvironmentStatus(
+          isDeveloperModeEnabled: true,
+          isUsbDebuggingEnabled: false,
+          isMockLocationEnabled: false,
+          isOnExternalStorage: false,
+        ),
+        DeviceEnvironmentStatus(
+          isDeveloperModeEnabled: false,
+          isUsbDebuggingEnabled: true,
+          isMockLocationEnabled: false,
+          isOnExternalStorage: false,
+        ),
+        DeviceEnvironmentStatus(
+          isDeveloperModeEnabled: false,
+          isUsbDebuggingEnabled: false,
+          isMockLocationEnabled: true,
+          isOnExternalStorage: false,
+        ),
+        DeviceEnvironmentStatus(
+          isDeveloperModeEnabled: false,
+          isUsbDebuggingEnabled: false,
+          isMockLocationEnabled: false,
+          isOnExternalStorage: true,
+        ),
+      ];
+      for (final status in variants) {
+        expect(status.isRisky, isTrue, reason: '$status');
+        expect(status, isNot(clean));
+      }
+    });
+
+    test('supports value equality and a readable toString', () {
+      const other = DeviceEnvironmentStatus(
+        isDeveloperModeEnabled: false,
+        isUsbDebuggingEnabled: false,
+        isMockLocationEnabled: false,
+        isOnExternalStorage: false,
+      );
+      expect(clean, other);
+      expect(clean.hashCode, other.hashCode);
+      expect(
+        clean.toString(),
+        'DeviceEnvironmentStatus(isDeveloperModeEnabled: false, '
+        'isUsbDebuggingEnabled: false, isMockLocationEnabled: false, '
+        'isOnExternalStorage: false)',
+      );
+    });
+  });
+
+  group('SecurityStatus.deviceEnvironment', () {
+    const base = SecurityStatus(
+      isRooted: false,
+      isAppIntegrityValid: true,
+      isCertificatePinningValid: true,
+    );
+    const risky = DeviceEnvironmentStatus(
+      isDeveloperModeEnabled: false,
+      isUsbDebuggingEnabled: true,
+      isMockLocationEnabled: false,
+      isOnExternalStorage: false,
+    );
+    const clean = DeviceEnvironmentStatus(
+      isDeveloperModeEnabled: false,
+      isUsbDebuggingEnabled: false,
+      isMockLocationEnabled: false,
+      isOnExternalStorage: false,
+    );
+
+    test('does not affect isSecure when absent', () {
+      expect(base.deviceEnvironment, isNull);
+      expect(base.isSecure, isTrue);
+    });
+
+    test('a clean environment keeps the device secure', () {
+      const status = SecurityStatus(
+        isRooted: false,
+        isAppIntegrityValid: true,
+        isCertificatePinningValid: true,
+        deviceEnvironment: clean,
+      );
+      expect(status.isSecure, isTrue);
+    });
+
+    test('a risky environment makes the device insecure', () {
+      const status = SecurityStatus(
+        isRooted: false,
+        isAppIntegrityValid: true,
+        isCertificatePinningValid: true,
+        deviceEnvironment: risky,
+      );
+      expect(status.isSecure, isFalse);
+      expect(status, isNot(base));
+      expect(status.toString(), contains('isUsbDebuggingEnabled: true'));
     });
   });
 }

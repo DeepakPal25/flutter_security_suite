@@ -1,3 +1,5 @@
+import 'device_environment_status.dart';
+
 /// Immutable snapshot of all security checks.
 class SecurityStatus {
   final bool isRooted;
@@ -8,6 +10,11 @@ class SecurityStatus {
   final bool isTampered;
   final bool isRuntimeHooked;
 
+  /// Device-configuration results (developer options, USB debugging, mock
+  /// location, external storage). `null` when the check was not enabled via
+  /// `enableDeviceEnvironmentCheck`, or when it failed to run.
+  final DeviceEnvironmentStatus? deviceEnvironment;
+
   const SecurityStatus({
     required this.isRooted,
     required this.isAppIntegrityValid,
@@ -16,6 +23,7 @@ class SecurityStatus {
     this.isScreenBeingRecorded = false,
     this.isTampered = false,
     this.isRuntimeHooked = false,
+    this.deviceEnvironment,
   });
 
   /// `true` when all enabled security checks pass.
@@ -26,14 +34,16 @@ class SecurityStatus {
       !isTampered &&
       !isRuntimeHooked &&
       isAppIntegrityValid &&
-      isCertificatePinningValid;
+      isCertificatePinningValid &&
+      !(deviceEnvironment?.isRisky ?? false);
 
   @override
   String toString() =>
       'SecurityStatus(isSecure=$isSecure, isRooted=$isRooted, '
       'isEmulator=$isEmulator, isScreenBeingRecorded=$isScreenBeingRecorded, '
       'isTampered=$isTampered, isRuntimeHooked=$isRuntimeHooked, '
-      'appIntegrity=$isAppIntegrityValid, certPinning=$isCertificatePinningValid)';
+      'appIntegrity=$isAppIntegrityValid, certPinning=$isCertificatePinningValid, '
+      'deviceEnvironment=$deviceEnvironment)';
 
   @override
   bool operator ==(Object other) =>
@@ -45,7 +55,8 @@ class SecurityStatus {
           other.isEmulator == isEmulator &&
           other.isScreenBeingRecorded == isScreenBeingRecorded &&
           other.isTampered == isTampered &&
-          other.isRuntimeHooked == isRuntimeHooked;
+          other.isRuntimeHooked == isRuntimeHooked &&
+          other.deviceEnvironment == deviceEnvironment;
 
   @override
   int get hashCode => Object.hash(
@@ -56,5 +67,6 @@ class SecurityStatus {
         isScreenBeingRecorded,
         isTampered,
         isRuntimeHooked,
+        deviceEnvironment,
       );
 }

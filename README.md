@@ -12,7 +12,7 @@ A Flutter plugin for mobile app security — root/jailbreak, emulator, tamper an
 
 | Feature | Android | iOS |
 |---------|---------|-----|
-| Root / Jailbreak Detection | `su` binary & dangerous-app detection | Cydia, dylib scan, writable-path check |
+| Root / Jailbreak Detection | `su` (paths + `PATH`), Magisk, busybox, root & root-cloaking apps, dangerous props, rw `/system`, SELinux permissive | Cydia, dylib scan, writable-path check |
 | **Emulator Detection** | Build props + QEMU device files | `targetEnvironment(simulator)` + env vars |
 | **Screen Recording Detection** | `DisplayManager` presentation display check | `UIScreen.isCaptured` (iOS 11+) |
 | **Tamper Detection** | APK signing-cert presence + SHA-256 hash | Bundle ID mismatch + `_CodeSignature` check |
@@ -32,6 +32,7 @@ A Flutter plugin for mobile app security — root/jailbreak, emulator, tamper an
 | **Redacting Logger** | `SecurityLogger.redact()` — off in release builds | same |
 | **String Obfuscation** | SHA-256 keystream XOR for embedded secrets (pure Dart) | same |
 | **Build Hardening Status** | Reports release/debug and whether symbols look obfuscated | same |
+| **Device Environment** | Developer options, USB debugging, mock location (no permission needed), app on external storage | Not applicable — always `false` |
 
 ---
 
@@ -43,6 +44,8 @@ A Flutter plugin for mobile app security — root/jailbreak, emulator, tamper an
 - **Tamper detection** catches unsophisticated repacking. A skilled attacker can re-sign an app and produce a valid `_CodeSignature`. For stronger guarantees use Google Play Integrity API / Apple App Attest in addition to this package.
 - **Runtime protection checks can themselves be hooked** if Frida is already running. Layers of obfuscation and server-side attestation complement these checks.
 - **Certificate pinning is implemented in pure Dart** over a raw `SecureSocket`. It does not intercept traffic from native SDKs, WebViews, or third-party libraries that manage their own connections.
+- **Device environment checks are Android-only.** On iOS every `deviceEnvironment` check returns `false`. Mock-location detection is a heuristic: without a location permission it can only see that a known fake-GPS app has been granted the mock-location app-op; with a permission already granted it also inspects the last known location.
+- **Debuggable builds count as rooted.** The stronger root check flags `ro.debuggable=1`, so emulators and `userdebug`/`eng` builds report `isRooted == true`.
 - **No active threat-intelligence feed.** New bypass techniques will not be addressed automatically; update the package to get the latest checks.
 
 ---
@@ -53,7 +56,7 @@ A Flutter plugin for mobile app security — root/jailbreak, emulator, tamper an
 
 ```yaml
 dependencies:
-  flutter_security_suite: ^1.2.0
+  flutter_security_suite: ^1.5.0
 ```
 
 ### Platform Setup
@@ -100,6 +103,7 @@ final kit = SecureBankKit.initialize(
   enableScreenRecordingDetection: false, // opt-in
   enableTamperDetection: true,
   enableRuntimeProtection: true,
+  enableDeviceEnvironmentCheck: false, // opt-in, Android only
   enablePinning: false,
   enableLogging: false,
   certificatePins: {},
@@ -121,6 +125,7 @@ if (status.isSecure) {
   if (status.isRuntimeHooked)       print('Runtime hooking framework detected');
   if (!status.isAppIntegrityValid)  print('App integrity check failed');
   if (!status.isCertificatePinningValid) print('Certificate pinning failed');
+  if (status.deviceEnvironment?.isRisky ?? false) print('Risky device environment');
 }
 ```
 
@@ -239,6 +244,28 @@ result.fold(
 // iOS: ask the kernel to refuse debugger attachment (no-op in debug builds).
 await kit.antiTamper.denyDebuggerAttachment();
 ```
+
+### Device Environment (Android)
+
+```dart
+final result = await kit.deviceEnvironment.check();
+result.fold(
+  onSuccess: (env) {
+    if (env.isRisky) {
+      // env.isDeveloperModeEnabled / env.isUsbDebuggingEnabled
+      // env.isMockLocationEnabled / env.isOnExternalStorage
+    }
+  },
+  onFailure: (e) => print(e.message),
+);
+
+// Or query a single signal:
+final usb = await kit.deviceEnvironment.isUsbDebuggingEnabled();
+```
+
+Pass `enableDeviceEnvironmentCheck: true` to `initialize` to include these
+signals in `runSecurityCheck()` (`status.deviceEnvironment`). It is off by
+default because many legitimate users keep developer options on.
 
 ### Screen Capture Monitoring
 
@@ -442,6 +469,7 @@ final value = result.dataOrNull;
 | `isRuntimeHooked` | `bool` | Frida / Xposed / debugger is active |
 | `isAppIntegrityValid` | `bool` | App is not debuggable and from a trusted source |
 | `isCertificatePinningValid` | `bool` | TLS certificate matches the pinned SPKI hash |
+| `deviceEnvironment` | `DeviceEnvironmentStatus?` | Developer mode / USB debugging / mock location / external storage; `null` unless `enableDeviceEnvironmentCheck` is on |
 
 ---
 
@@ -467,7 +495,7 @@ final value = result.dataOrNull;
 
 ### Root / Jailbreak Detection
 
-**Android:** Scans system paths for `su` binaries, detects rooting apps via PackageManager (SuperSU, Magisk, etc.), checks build tags for `test-keys`.
+**Android:** Looks for `su` at well-known paths and in every `PATH` directory, Magisk artifacts and busybox, detects root-management and root-cloaking apps via PackageManager, checks build tags for `test-keys`, dangerous properties (`ro.debuggable=1`, `ro.secure=0`), `/system` mounted read-write in `/proc/mounts`, and SELinux in permissive mode.
 
 **iOS:** Checks for Cydia/jailbreak files, scans loaded dylibs for Substrate/Frida/Cycript, tests Cydia URL scheme, attempts writes to restricted `/private/` paths.
 

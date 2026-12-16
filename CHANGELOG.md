@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.5.0 - 2026-12-16
+
+### Added
+- **Device environment checks** (`kit.deviceEnvironment`, Android): `isDeveloperModeEnabled()`, `isUsbDebuggingEnabled()`, `isMockLocationEnabled()` and `isOnExternalStorage()`, plus `check()` returning a `DeviceEnvironmentStatus` with an `isRisky` getter. Mock-location detection needs no location permission (AppOps mock-location app-op for known fake-GPS apps; also checks the last known location if a location permission is already granted). iOS returns `false` for every check.
+- `enableDeviceEnvironmentCheck` option for `SecureBankKit.initialize` (default `false`). When on, `runSecurityCheck()` fills `SecurityStatus.deviceEnvironment` and a risky environment makes `isSecure` false.
+
+### Changed
+- **Stronger Android root detection**: `su` on any `PATH` directory, Magisk artifacts, busybox, root-cloaking apps (RootCloak, Hide My Root, Xposed / LSPosed managers), dangerous system properties (`ro.debuggable=1`, `ro.secure=0`), `/system` mounted read-write and SELinux permissive mode. Note that emulators and `userdebug` builds now always report as rooted.
+
 ## 1.4.0 - 2026-11-24
 
 ### Added

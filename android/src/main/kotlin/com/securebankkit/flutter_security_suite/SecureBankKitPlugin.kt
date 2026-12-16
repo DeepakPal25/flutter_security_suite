@@ -6,6 +6,7 @@ import androidx.annotation.NonNull
 import com.securebankkit.flutter_security_suite.handlers.AntiTamperHandler
 import com.securebankkit.flutter_security_suite.handlers.AppIntegrityHandler
 import com.securebankkit.flutter_security_suite.handlers.BiometricHandler
+import com.securebankkit.flutter_security_suite.handlers.DeviceEnvironmentHandler
 import com.securebankkit.flutter_security_suite.handlers.EmulatorDetectionHandler
 import com.securebankkit.flutter_security_suite.handlers.PasteboardHandler
 import com.securebankkit.flutter_security_suite.handlers.RootDetectionHandler
@@ -33,6 +34,7 @@ class SecureBankKitPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
 
     // Handlers that require Context are initialised in onAttachedToEngine.
     private lateinit var rootHandler: RootDetectionHandler
+    private lateinit var deviceEnvHandler: DeviceEnvironmentHandler
     private lateinit var screenCaptureHandler: ScreenCaptureHandler
     private lateinit var pasteboardHandler: PasteboardHandler
     private val screenshotHandler         = ScreenshotHandler()
@@ -48,6 +50,7 @@ class SecureBankKitPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
     override fun onAttachedToEngine(@NonNull binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
         rootHandler = RootDetectionHandler(context)
+        deviceEnvHandler = DeviceEnvironmentHandler(context)
         channel = MethodChannel(binding.binaryMessenger, "com.securebankkit/security")
         channel.setMethodCallHandler(this)
 
@@ -217,6 +220,20 @@ class SecureBankKitPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
                         result,
                     )
                 }
+            }
+
+            // ── Device Environment ──────────────────────
+            "device#isDeveloperModeEnabled" -> {
+                result.success(deviceEnvHandler.isDeveloperModeEnabled())
+            }
+            "device#isUsbDebuggingEnabled" -> {
+                result.success(deviceEnvHandler.isUsbDebuggingEnabled())
+            }
+            "device#isMockLocationEnabled" -> {
+                result.success(deviceEnvHandler.isMockLocationEnabled())
+            }
+            "device#isOnExternalStorage" -> {
+                result.success(deviceEnvHandler.isOnExternalStorage())
             }
 
             else -> result.notImplemented()

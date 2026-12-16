@@ -121,6 +121,36 @@ class MethodChannelSecurity {
     return result ?? false;
   }
 
+  // ── Device Environment ────────────────────────────
+
+  Future<bool> isDeveloperModeEnabled() async {
+    final result = await _channel.invokeMethod<bool>(
+      'device#isDeveloperModeEnabled',
+    );
+    return result ?? false;
+  }
+
+  Future<bool> isUsbDebuggingEnabled() async {
+    final result = await _channel.invokeMethod<bool>(
+      'device#isUsbDebuggingEnabled',
+    );
+    return result ?? false;
+  }
+
+  Future<bool> isMockLocationEnabled() async {
+    final result = await _channel.invokeMethod<bool>(
+      'device#isMockLocationEnabled',
+    );
+    return result ?? false;
+  }
+
+  Future<bool> isOnExternalStorage() async {
+    final result = await _channel.invokeMethod<bool>(
+      'device#isOnExternalStorage',
+    );
+    return result ?? false;
+  }
+
   // ── Screen Capture Monitoring ─────────────────────
 
   Future<bool> isScreenCaptured() async {
