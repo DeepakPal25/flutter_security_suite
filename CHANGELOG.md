@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## 1.6.1 - 2026-12-17
+
+### Changed
+- Package metadata only, no code changes: the pub.dev description now mentions emulator detection, SSL pinning, secure storage and screenshot protection, and the `tamper-detection` topic is replaced by `jailbreak`.
+
 ## 1.6.0 - 2026-12-16
 
 ### Changed

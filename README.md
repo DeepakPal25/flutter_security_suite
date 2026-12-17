@@ -1,6 +1,6 @@
 # flutter_security_suite
 
-A Flutter plugin for mobile app security — root/jailbreak, emulator, tamper and debugger detection, runtime protection, certificate (public-key) pinning, screen capture monitoring and screenshot protection, clipboard protection, biometric authentication with app lock, session timeout, and encrypted token storage. Native implementations for Android (Kotlin) and iOS (Swift).
+A Flutter plugin for mobile app security — root/jailbreak, emulator, tamper and debugger detection, runtime protection, SSL certificate (public-key) pinning, screen capture monitoring and screenshot protection, clipboard protection, biometric authentication with app lock, session timeout, and encrypted token storage. Native implementations for Android (Kotlin) and iOS (Swift).
 
 [![pub.dev](https://img.shields.io/pub/v/flutter_security_suite.svg)](https://pub.dev/packages/flutter_security_suite)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -56,7 +56,7 @@ A Flutter plugin for mobile app security — root/jailbreak, emulator, tamper an
 
 ```yaml
 dependencies:
-  flutter_security_suite: ^1.6.0
+  flutter_security_suite: ^1.6.1
 ```
 
 ### Platform Setup

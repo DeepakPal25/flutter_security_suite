@@ -1,6 +1,6 @@
 name: flutter_security_suite
-description: "Flutter security plugin: root/jailbreak and tamper detection, certificate pinning, biometrics, app lock, secure token storage, screen capture and clipboard protection."
-version: 1.6.0
+description: "Flutter security plugin: root/jailbreak, emulator and tamper detection, SSL certificate pinning, biometrics, app lock, secure storage, screenshot and clipboard protection."
+version: 1.6.1
 homepage: https://github.com/DeepakPal25/flutter_security_suite
 repository: https://github.com/DeepakPal25/flutter_security_suite
 issue_tracker: https://github.com/DeepakPal25/flutter_security_suite/issues
@@ -11,7 +11,7 @@ topics:
   - biometrics
   - root-detection
   - certificate-pinning
-  - tamper-detection
+  - jailbreak
 
 # Throwaway self-signed localhost keys used only by the pinning tests.
 false_secrets:
